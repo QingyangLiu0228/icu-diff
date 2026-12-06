@@ -1,0 +1,36 @@
+name: tests-and-public-demo
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    env:
+      OUT_DIR: results/ci-demo
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+      POLARS_MAX_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.10.20'
+      - run: python -m pip install torch==2.1.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -e '.[test]'
+      - run: python -m pytest -q
+      - run: ./run_all.sh data=demo experiment.runtime.device=cpu
+      - name: Validate demo outputs
+        run: |
+          python - <<'PYTHON'
+          import csv
+          from pathlib import Path
+
+          root = Path("results/ci-demo")
+          with (root / "test_metrics.csv").open() as stream:
+              rows = list(csv.DictReader(stream))
+          assert {(row["cohort"], row["method"]) for row in rows} == {
+              (site, method) for site in ("test", "eicu") for method in ("real_only", "smotenc", "icudiff")
+          }
+          assert (root / "runtime_figures.json").is_file()
+          PYTHON
+      - run: python scripts/check_release.py

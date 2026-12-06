@@ -1,0 +1,12 @@
+name: icu-diff
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.10.20
+  - pip=25.0.1
+  - pytorch=2.1.0
+  - pytorch-cuda=11.8
+  - pip:
+      - -e .[baselines,test]

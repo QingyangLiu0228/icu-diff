@@ -1,0 +1,13 @@
+diff --git a/lib/data.py b/lib/data.py
+index 912ce25..2a99162 100644
+--- a/lib/data.py
++++ b/lib/data.py
+@@ -218,7 +218,7 @@ def normalize(
+         normalizer = sklearn.preprocessing.QuantileTransformer(
+             output_distribution='normal',
+             n_quantiles=max(min(X['train'].shape[0] // 30, 1000), 10),
+-            subsample=1e9,
++            subsample=10**9,
+             random_state=seed,
+         )
+         # noise = 1e-3

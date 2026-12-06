@@ -1,0 +1,21 @@
+T: 1000
+schedule: cosine
+width: 512
+depth: 4
+conditioning: 128
+dropout: 0.1
+lr: 0.001
+weight_decay: 0.0001
+steps: 30000
+batch_size: 1024
+ema: 0.999
+p_uncond: 0.1
+grad_clip: 1.0
+conditional: true
+checkpoint_every: 5000
+checkpoint_rows: 5000
+log_every: 500
+guidance: [0, 1, 2]
+sample_batch_size: 4096
+normalized_clip: 5.2
+schedule_parameters: {beta_start: 0.0001, beta_end: 0.02, reference_steps: 1000, max_beta: 0.999, cosine_offset: 0.008}

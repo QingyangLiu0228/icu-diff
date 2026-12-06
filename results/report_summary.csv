@@ -1,0 +1,31 @@
+cohort,retained_deaths_pct,method,n_seeds,auprc,ci_low,ci_high,quality_status
+MIMIC test,100,real_only,1,0.3875,0.3567,0.4217,
+MIMIC test,100,icudiff,5,0.3905,0.3597,0.4227,
+MIMIC test,100,smotenc,5,0.3585,0.3285,0.3922,
+MIMIC test,100,tabddpm,1,0.3816,0.3508,0.4155,failed separate scale check (1% boundary criterion)
+MIMIC test,100,ctgan_ungated,5,0.3546,0.3255,0.3870,"ungated, failed quality gate in 5/5 selected seeds"
+eICU 2.0,100,real_only,1,0.2564,0.2457,0.2688,
+eICU 2.0,100,icudiff,5,0.2656,0.2542,0.2787,
+eICU 2.0,100,smotenc,5,0.2471,0.2361,0.2601,
+eICU 2.0,100,tabddpm,1,0.2547,0.2435,0.2678,failed separate scale check (1% boundary criterion)
+eICU 2.0,100,ctgan_ungated,5,0.1807,0.1690,0.1946,"ungated, failed quality gate in 5/5 selected seeds"
+MIMIC test,25,real_only,1,0.3516,0.3219,0.3852,
+MIMIC test,25,icudiff,5,0.3739,0.3449,0.4066,
+MIMIC test,25,smotenc,5,0.2549,0.2310,0.2850,
+MIMIC test,25,tabddpm,1,0.3469,0.3189,0.3821,failed separate scale check (1% boundary criterion)
+MIMIC test,25,ctgan_ungated,5,0.2514,0.2276,0.2797,"ungated, failed quality gate in 5/5 selected seeds"
+eICU 2.0,25,real_only,1,0.2320,0.2214,0.2447,
+eICU 2.0,25,icudiff,5,0.2566,0.2455,0.2692,
+eICU 2.0,25,smotenc,5,0.1764,0.1679,0.1863,
+eICU 2.0,25,tabddpm,1,0.2364,0.2263,0.2487,failed separate scale check (1% boundary criterion)
+eICU 2.0,25,ctgan_ungated,5,0.1106,0.1012,0.1206,"ungated, failed quality gate in 5/5 selected seeds"
+MIMIC test,10,real_only,1,0.3126,0.2837,0.3444,
+MIMIC test,10,icudiff,5,0.3430,0.3134,0.3752,
+MIMIC test,10,smotenc,5,0.1788,0.1628,0.1992,
+MIMIC test,10,tabddpm,1,0.3354,0.3039,0.3688,failed separate scale check (1% boundary criterion)
+MIMIC test,10,ctgan_ungated,5,0.1878,0.1707,0.2104,"ungated, failed quality gate in 3/5 selected seeds"
+eICU 2.0,10,real_only,1,0.1940,0.1852,0.2037,
+eICU 2.0,10,icudiff,5,0.2299,0.2199,0.2417,
+eICU 2.0,10,smotenc,5,0.1128,0.1079,0.1187,
+eICU 2.0,10,tabddpm,1,0.2024,0.1928,0.2126,failed separate scale check (1% boundary criterion)
+eICU 2.0,10,ctgan_ungated,5,0.0863,0.0786,0.0949,"ungated, failed quality gate in 3/5 selected seeds"

@@ -1,0 +1,20 @@
+data:
+  mode: demo
+model:
+  T: 10
+  steps: 20
+  checkpoint_every: 10
+  checkpoint_rows: 32
+  log_every: 5
+  width: 32
+  depth: 2
+  conditioning: 32
+  batch_size: 32
+  guidance: [0]
+experiment:
+  retained_deaths: [100]
+  augmentation_ratios: [0.33]
+  seeds: [2222]
+  methods: [real_only, icudiff, smotenc]
+  gate: {missingness_tolerance: 1.0}
+  evaluation: {bootstrap_repetitions: 25, shap_rows: 50, shap_fraction: 100, umap_rows: 0}

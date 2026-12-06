@@ -1,0 +1,41 @@
+mode: full
+paths:
+  mimic_raw: ${MIMIC_DIR}
+  eicu_raw: ${EICU_DIR}
+  mimic_cohort: ${MIMIC_COHORT_DIR}
+  eicu_cohort: ${EICU_COHORT_DIR}
+  demo_root: ${YAIB_DEMO_DIR:-data/yaib-mortality24}
+  demo_mimic_stays: ${MIMIC_DEMO_STAYS:-data/mimic-demo-icustays.csv}
+  output: ${OUT_DIR:-results/local}
+  tabddpm: ${TABDDPM_DIR}
+demo_sources:
+  yaib_repository: https://raw.githubusercontent.com/rvandewater/YAIB
+  yaib_revision: af9a5b3e135ae11e74cea37940c5c7247e0dfd83
+  mimic_stays_url: https://physionet.org/files/mimiciii-demo/1.4/ICUSTAYS.csv
+sources:
+  mimic: {file: icu/icustays.csv.gz, stay: stay_id, patient: subject_id, unit: first_careunit}
+  eicu: {file: patient.csv.gz, stay: patientunitstayid, patient: uniquepid, unit: unittype}
+  mimic_demo: {stay: icustay_id, patient: subject_id, unit: first_careunit}
+window_hours: 24
+split: {held_out_fraction: 0.30, test_fraction_of_held_out: 0.50}
+max_quantiles: 1000
+static: [age, sex]
+vitals: [hr, map, resp, o2sat, temp]
+labs: [glu, crea, bun, na, k, hgb, wbc, plt]
+vital_summaries: [mean, min, max, last]
+lab_summaries: [min, max, last]
+limits:
+  age: [18, 100]
+  hr: [20, 300]
+  map: [20, 200]
+  resp: [4, 120]
+  o2sat: [50, 100]
+  temp: [32, 42]
+  glu: [10, 1000]
+  crea: [0, 15]
+  bun: [0, 200]
+  na: [110, 165]
+  k: [0, 10]
+  hgb: [4, 18]
+  wbc: [0, 200]
+  plt: [5, 1200]

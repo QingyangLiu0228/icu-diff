@@ -1,0 +1,168 @@
+--- a/R/.load_ricu.R
++++ b/R/.load_ricu.R
+@@ -10,5 +10,19 @@
+   source("../ricu-extensions/callbacks/callback-sepsis.R")
+   
+   concept_path <- file.path("..", "ricu-extensions", "configs", c("chemistry", "circulatory", "demographics", "hematology", "medications", "misc", "outcomes", "output", "vitals"))
+-  dict <- load_dictionary(cfg_dirs = concept_path)
+-}
+\ No newline at end of file
++  # The mortality task imports only the tables that its concepts use.
++  # ricu's default loader requires all tables in the complete source catalog.
++  source_id <- Sys.getenv("PROJECT4_SOURCE")
++  mortality_concepts <- c(
++    "age", "sex", "ethnic", "adm", "los_icu", "los_hosp", "height", "weight", "death_icu",
++    "alb", "alp", "alt", "ast", "be", "bicar", "bili", "bili_dir", "bnd", "bun",
++    "ca", "cai", "ck", "ckmb", "cl", "crea", "crp", "dbp", "fgn", "fio2",
++    "glu", "hgb", "hr", "inr_pt", "k", "lact", "lymph", "map", "mch", "mchc",
++    "mcv", "methb", "mg", "na", "neut", "o2sat", "pco2", "ph", "phos", "plt",
++    "po2", "ptt", "resp", "sbp", "temp", "tnt", "urine", "wbc"
++  )
++  load_dictionary <- function(src = source_id, concepts = mortality_concepts) {
++    ricu:::parse_dictionary(ricu:::read_dictionary("concept-dict", concept_path), src, concepts)
++  }
++  dict <- load_dictionary()
++}
+--- a/R/base_cohort.R
++++ b/R/base_cohort.R
+@@ -23,6 +23,16 @@
+ 
+ 
+ cncpt_env <- new.env()
++checkpoint_dir <- file.path(conf$out_dir, "checkpoints", src)
++dir.create(checkpoint_dir, recursive = TRUE, showWarnings = FALSE)
++resume <- file.path(checkpoint_dir, "workspace.RData")
++if (file.exists(resume)) {
++  saved <- new.env(parent = emptyenv())
++  load(resume, envir = saved)
++  cncpt_env <- saved$cncpt_env
++  message("Resuming with ", length(ls(cncpt_env)), " cached concepts")
++  rm(saved)
++}
+ 
+ # Task description
+ time_flow <- "sequential" # sequential / continuous
+@@ -83,7 +93,16 @@
+   x[, .SD, .SDcols = !c(obs)]
+ }
+ 
+-x <- load_step(dict[dynamic_vars], interval=time_unit(freq), cache = TRUE)
++dynamic_checkpoint <- file.path(checkpoint_dir, "dynamic.rds")
++if (file.exists(dynamic_checkpoint)) {
++  dynamic <- readRDS(dynamic_checkpoint)
++} else {
++  dynamic <- load_step(dict[dynamic_vars], interval=time_unit(freq), cache = TRUE)
++  incomplete <- paste0(dynamic_checkpoint, ".tmp")
++  saveRDS(dynamic, incomplete, compress = FALSE)
++  stopifnot(file.rename(incomplete, dynamic_checkpoint))
++}
++x <- dynamic
+ x <- summary_step(x, "count", drop_index = TRUE)
+ x <- filter_step(x, ~ . < 4)
+ 
+@@ -102,7 +121,7 @@
+   x[, .(lengths = max(lengths)), , by = c(id_vars(x))]
+ }
+ 
+-x <- load_step(dict[dynamic_vars], interval=time_unit(freq), cache = TRUE)
++x <- dynamic
+ x <- function_step(x, map_to_grid)
+ x <- function_step(x, n_obs_per_row)
+ x <- mutate_step(x, ~ . > 0)
+@@ -130,7 +149,7 @@
+ # Prepare data ------------------------------------------------------------
+ 
+ # Get predictors
+-dyn <- load_step(dict[dynamic_vars], interval=time_unit(freq), cache = TRUE)
++dyn <- dynamic
+ sta <- load_step(dict[static_vars], cache = TRUE)
+ 
+ # Transform all variables into the target format
+--- a/R/mortality.R
++++ b/R/mortality.R
+@@ -93,8 +93,12 @@
+ 
+ # Prepare data ------------------------------------------------------------
+ 
+-# Get predictors
+-dyn <- load_step(dict[dynamic_vars], interval=time_unit(freq), cache = TRUE)
++# The base task has already computed the same hourly clinical concepts.
++base_dyn <- file.path(conf$out_dir, "base", src, "dyn.parquet")
++dyn_fmt <- as.data.table(arrow::read_parquet(base_dyn, col_select = c("stay_id", "time", dynamic_vars)))
++stopifnot(inherits(dyn_fmt$time, "difftime"))
++eligible_ids <- patient_ids[[id_var(patients)]]
++dyn_fmt <- dyn_fmt[stay_id %in% eligible_ids & time >= hours(0L) & time <= max_len]
+ sta <- load_step(dict[static_vars], cache = TRUE)
+ 
+ # Transform all variables into the target format
+@@ -113,10 +117,6 @@
+ outc_fmt[, c(ind) := NULL]
+ rename_cols(outc_fmt, c("stay_id", "label"), by_ref = TRUE)
+ 
+-dyn_fmt <- function_step(dyn, map_to_grid)
+-dyn_fmt <- filter_step(dyn_fmt, patients)
+-rename_cols(dyn_fmt, c("stay_id", "time"), meta_vars(dyn_fmt), by_ref = TRUE)
+-
+ sta_fmt <- function_step(sta, map_to_patients)
+ rename_cols(sta_fmt, c("stay_id"), id_vars(sta), by_ref = TRUE)
+ 
+--- a/R/src/obs_time.R
++++ b/R/src/obs_time.R
+@@ -15,7 +15,7 @@
+   ids <- id_vars(x)
+   idx <- index_var(x)
+   
+-  x <- x[, .(...time = min(.SD[[idx]]) + offset), by = c(ids)]
+-  patients[x, end := pmin(end, ...time), on = c(ids)] # Check if on=ids is correct
++  x <- x[, .(stop_at = min(.SD[[idx]]) + offset), by = c(ids)]
++  patients[x, end := pmin(end, i.stop_at), on = c(ids)]
+   invisible(patients)
+ }
+--- a/R/src/steps.R
++++ b/R/src/steps.R
+@@ -20,8 +20,36 @@
+   load_step(dict[x], ...)
+ }
+ 
+-load_step.concept <- function(x, merge_data = TRUE, ...){
+-  res <- lapply(x, load_step, ...)
++load_step.concept <- function(x, merge_data = TRUE, cache = FALSE, ...){
++  if (cache && length(x) > 1L && identical(src, "eicu")) {
++    keys <- names(x)
++    missing <- keys[!vapply(keys, exists, logical(1L), envir = cncpt_env, inherits = FALSE)]
++    if (length(missing)) {
++      workers <- parallel::makePSOCKcluster(min(4L, length(missing)), outfile = "")
++      on.exit(parallel::stopCluster(workers), add = TRUE)
++      parallel::clusterEvalQ(workers, {
++        setwd(Sys.getenv("PROJECT4_COHORT_R_DIR"))
++        source(".load_ricu.R")
++        data.table::setDTthreads(2L)
++        fst::threads_fst(2L)
++        NULL
++      })
++      load_one <- function(key, args) {
++        concepts <- get("dict", envir = globalenv())
++        do.call(ricu::load_concepts, c(list(ricu::as_concept(concepts[[key]]),
++                                            src = "eicu"), args))
++      }
++      environment(load_one) <- baseenv()
++      results <- setNames(parallel::parLapplyLB(workers, missing, load_one, args = list(...)), missing)
++      for (key in missing) {
++        stopifnot(is_id_tbl(results[[key]]))
++        assign(key, results[[key]], envir = cncpt_env)
++      }
++    }
++    res <- mget(keys, envir = cncpt_env, inherits = FALSE)
++  } else {
++    res <- lapply(x, load_step, ..., cache = cache)
++  }
+   
+   if (!merge_data) {
+     res
+@@ -164,4 +192,4 @@
+ 
+ function_step.default <- function(x, f, ...) {
+   do.call(f, c(list(x), list(...))) # TODO: allow for lambda functions
+-}
+\ No newline at end of file
++}

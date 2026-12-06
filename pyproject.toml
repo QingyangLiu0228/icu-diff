@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools==82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "icu-diff"
+version = "1.0.0"
+description = "Reproducible ICU mortality augmentation with tabular diffusion"
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+license = "MIT"
+dependencies = [
+  "numpy==1.26.4", "pandas==2.3.3", "polars==1.44.2", "pyarrow==19.0.1",
+  "scipy==1.15.2", "scikit-learn==1.7.2", "torch==2.1.0", "xgboost==2.1.4",
+  "matplotlib==3.10.8", "imbalanced-learn==0.14.0", "PyYAML==6.0.3",
+  "shap==0.48.0", "umap-learn==0.5.9.post2", "numba==0.65.1", "llvmlite==0.47.0"
+]
+
+[project.optional-dependencies]
+baselines = ["sdv==1.17.4", "ctgan==0.10.2", "rdt==1.13.2"]
+test = ["pytest==8.3.5"]
+native-tabddpm = [
+  "catboost==1.2.8", "category-encoders==2.8.1", "icecream==2.1.8", "libzero==0.0.8",
+  "skorch==1.1.0", "rtdl==0.0.9", "tomli==2.2.1", "tomli-w==1.2.0", "pynvml==11.5.3",
+  "statsmodels==0.14.6", "patsy==1.0.2", "tabulate==0.9.0", "asttokens==3.0.2",
+  "executing==2.3.0", "colorama==0.4.6", "pygments==2.21.0", "tqdm==4.67.3"
+]
+
+[project.scripts]
+icu-diff = "icudiff.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.data-files]
+"share/icu-diff/configs" = ["configs/data.yaml", "configs/icudiff.yaml", "configs/experiment.yaml", "configs/xgb.yaml", "configs/demo.yaml"]
+"share/icu-diff/configs/baselines" = ["configs/baselines/smotenc.yaml", "configs/baselines/ctgan.yaml", "configs/baselines/tabddpm.yaml", "configs/baselines/tabddpm_native.yaml"]

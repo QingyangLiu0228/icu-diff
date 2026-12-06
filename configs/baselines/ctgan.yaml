@@ -1,0 +1,4 @@
+epochs: 300
+sample_batch_size: 2048
+max_tries_per_batch: 100
+ungated: true

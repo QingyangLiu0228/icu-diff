@@ -1,0 +1,20 @@
+retained_deaths: [100, 25, 10]
+augmentation_ratios: [0.20, 0.33, 0.50]
+seeds: [2222, 2223, 2224, 2225, 2226]
+split_seed: 2222
+classifier_seed: 2222
+bootstrap_seed: 2222
+sampling_seed_offsets: {checkpoint: 100, augmentation: 200}
+methods: [real_only, icudiff, smotenc, ctgan, tabddpm]
+variants: []
+gate: {missingness_tolerance: 0.05, tabddpm_clip_limit: 0.01, tabddpm_min_features: 40}
+c2st: {n_estimators: 100, max_depth: 4, learning_rate: 0.1, test_fraction: 0.30}
+evaluation: {platt_C: 1000000.0, bootstrap_repetitions: 1000, confidence: 0.95, reliability_bins: 10, shap_rows: 1500, shap_fraction: 10, umap_rows: 450, fidelity_features: [age, hr_mean, map_mean, crea_max]}
+runtime: {device: auto, threads: 2, deterministic: false}
+variant_definitions:
+  icudiff_t100: {T: 100}
+  icudiff_linear: {schedule: linear}
+  icudiff_unconditional: {conditional: false}
+  icudiff_reparam: {}
+  icudiff_repair: {}
+  real_weighted: {}
